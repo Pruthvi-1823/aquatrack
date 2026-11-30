@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block title %}Dashboard{% endblock %}
+{% block content %}<div class="pagehead"><h1>📊 Dashboard</h1><a class="btn" href="{{ url_for('main.usage') }}">+ Log usage</a></div>
+{% for a in alerts %}<div class="alert {{ 'danger' if a.severity=='danger' }}"><span>🚨 {{a.message}}</span><form method="post" action="{{ url_for('main.dismiss_alert',aid=a.id) }}"><button class="btn sm">Dismiss</button></form></div>{% endfor %}
+<div class="grid g4">
+<div class="card stat"><div class="i">💧</div><div class="v">{{ '%.0f'|format(s.today) }} L</div><div class="l">Today</div></div>
+<div class="card stat"><div class="i">🚿</div><div class="v">{{ '%.0f'|format(s.week) }} L</div><div class="l">This week</div></div>
+<div class="card stat"><div class="i">🗓</div><div class="v">{{ '%.0f'|format(s.month) }} L</div><div class="l">This month</div></div>
+<div class="card stat"><div class="i">📈</div><div class="v">{{ '%.0f'|format(s.avg) }} L</div><div class="l">Average daily (30d)</div></div></div><br>
+<div class="grid g2"><div class="card"><h3>🎯 Monthly goal</h3>
+{% if goal %}<p>{{ '%.0f'|format(used) }} / {{ '%.0f'|format(goal.target_litres) }} L ({{pct}}%)</p><div class="bar {{ 'danger' if pct>=100 else 'warn' if pct>=80 }}"><i style="width:{{ [pct,100]|min }}%"></i></div>
+{% if pct>=100 %}<p style="color:var(--danger)">⚠️ Target exceeded!</p>{% elif pct>=80 %}<p style="color:#b87400">⚠️ Over 80% of target.</p>{% endif %}{% else %}<p>No target set for this month.</p>{% endif %}
+<form method="post" action="{{ url_for('main.set_goal') }}" style="margin-top:10px"><label>Monthly target (litres)</label><input name="target" type="number" step="any" min="1" required><button class="btn sm">Save target</button></form></div>
+<div class="card" style="text-align:center"><h3>🌿 Water footprint score</h3><div class="score" style="--p:{{s.score}}"><b>{{s.score}}</b></div>
+<p>🧾 Estimated bill: <b>{{ s.bill[1] }} {{ s.bill[0] }}</b></p></div></div><br>
+<div class="grid g2"><div class="card"><h3>Usage by category</h3><canvas id="cCat"></canvas></div><div class="card"><h3>Daily trend (30 days)</h3><canvas id="cDay"></canvas></div></div><br>
+<div class="grid g2"><div class="card"><h3>Monthly comparison</h3><canvas id="cMon"></canvas></div>
+<div class="card"><h3>💡 Recommendations</h3>{% for c,t in tips %}<p><span class="badge">{{c}}</span> {{t}}</p>{% endfor %}</div></div>{% endblock %}
+{% block scripts %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script><script src="{{ url_for('static',filename='js/dashboard.js') }}"></script>{% endblock %}

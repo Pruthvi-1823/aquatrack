@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block content %}<h1>🏆 Water-saving challenges</h1><div class="grid g2">{% for c in challenges %}<div class="card"><h3>{{c.title}}</h3><p>{{c.description}}</p><p>Target: <b>{{ '%.0f'|format(c.target_litres) }} L</b> saved</p>
+{% if c.id in joined %}{% set p=joined[c.id] %}<div class="bar"><i style="width:{{p[1]}}%"></i></div><p>{{p[0]}} L saved - {{p[1]}}% {{ '🎉 Completed!' if p[1]>=100 }}</p>
+{% else %}<form method="post" action="{{ url_for('main.join_challenge',cid=c.id) }}"><button class="btn">Join challenge</button></form>{% endif %}</div>{% else %}<p>No challenges yet.</p>{% endfor %}</div>
+<p style="color:#5b7a93">Progress = your pre-challenge daily average × days elapsed minus actual usage since joining.</p>{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block nav %}{% endblock %}
+{% block body %}<div class="water-bg auth-wrap"><div class="bubbles"></div><div class="glass" style="position:relative">
+<h2>💧 {{ 'Create account' if mode=='register' else 'Welcome back' }}</h2>
+{% if forbidden %}<div class="flash danger">Access denied.</div>{% endif %}
+{% with m=get_flashed_messages(with_categories=true) %}{% for c,t in m %}<div class="flash {{c}}">{{t}}</div>{% endfor %}{% endwith %}
+<form method="post">{% if mode=='register' %}<label>Name</label><input name="name" required><label>Household size (people)</label><input name="household_size" type="number" min="1" value="1">{% endif %}
+<label>Email</label><input name="email" type="email" required><label>Password</label><input name="password" type="password" required>
+<button class="btn" style="width:100%">{{ 'Register' if mode=='register' else 'Login' }}</button></form>
+<p style="text-align:center">{% if mode=='register' %}Have an account? <a href="{{ url_for('main.login') }}">Login</a>{% else %}New here? <a href="{{ url_for('main.register') }}">Register</a>{% endif %} · <a href="/">Home</a></p></div></div>{% endblock %}

@@ -1,0 +1,2 @@
+{% extends "base.html" %}{% block content %}<h1>🥇 Community leaderboard</h1><div class="card tw"><p>Ranked by lowest average daily litres per person (last 30 days).</p><table><tr><th>#</th><th>Name</th><th>L / person / day</th></tr>
+{% for u,v in rows %}<tr {% if u.id==current_user.id %}style="background:#eaf6fd"{% endif %}><td>{{ ['🥇','🥈','🥉'][loop.index0] if loop.index<=3 else loop.index }}</td><td>{{u.name}}</td><td><b>{{v}}</b></td></tr>{% endfor %}</table></div>{% endblock %}

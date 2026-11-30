@@ -1,0 +1,2 @@
+{% extends "base.html" %}{% block content %}<h1>👤 Profile</h1><div class="card" style="max-width:480px"><form method="post"><label>Name</label><input name="name" value="{{current_user.name}}"><label>Email</label><input value="{{current_user.email}}" disabled>
+<label>Household size</label><input name="household_size" type="number" min="1" value="{{current_user.household_size}}"><label>New password (optional)</label><input name="password" type="password"><button class="btn">Save</button></form></div>{% endblock %}

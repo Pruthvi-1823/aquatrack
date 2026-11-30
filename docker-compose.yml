@@ -1,0 +1,27 @@
+services:
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-aquatrack}
+      MYSQL_USER: ${DB_USER:-aquatrack}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-aquatrack_pw}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootpw}
+    volumes: [dbdata:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${DB_ROOT_PASSWORD:-rootpw}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  web:
+    build: .
+    ports: ["5000:5000"]
+    environment:
+      SECRET_KEY: ${SECRET_KEY:-change-me}
+      DB_HOST: db
+      DB_USER: ${DB_USER:-aquatrack}
+      DB_PASSWORD: ${DB_PASSWORD:-aquatrack_pw}
+      DB_NAME: ${DB_NAME:-aquatrack}
+    depends_on:
+      db: {condition: service_healthy}
+volumes:
+  dbdata:

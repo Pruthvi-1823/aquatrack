@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block content %}<h1>♻️ Rainwater &amp; greywater</h1><div class="grid g4"><div class="card stat"><div class="v">{{ '%.0f'|format(tot) }} L</div><div class="l">Municipal water potentially saved</div></div><div class="card stat"><div class="v">{{cur}} {{money}}</div><div class="l">Estimated value</div></div></div><br>
+<div class="grid g2"><div class="card"><form method="post"><label>Source</label><select name="source"><option>Rainwater</option><option>Greywater</option></select><label>Litres</label><input name="litres" type="number" step="any" min="0.1" required>
+<label>Date</label><input name="date" type="date" value="{{today}}"><label>Note</label><input name="note"><button class="btn">Log</button></form></div>
+<div class="card tw"><table><tr><th>Date</th><th>Source</th><th>Litres</th></tr>{% for l in logs %}<tr><td>{{l.logged_on}}</td><td>{{l.source}}</td><td>{{l.litres}}</td></tr>{% endfor %}</table></div></div>{% endblock %}

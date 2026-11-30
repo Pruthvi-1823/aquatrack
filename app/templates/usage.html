@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block content %}<h1>🚰 Log water usage</h1><div class="grid g2"><div class="card"><form method="post">
+<label>Category</label><select name="category">{% for c in cats %}<option>{{c}}</option>{% endfor %}</select><label>Litres</label><input name="litres" type="number" step="any" min="0.1" required>
+<label>Date</label><input name="date" type="date" value="{{ now.strftime('%Y-%m-%d') }}" required><label>Time</label><input name="time" type="time" value="{{ now.strftime('%H:%M') }}" required>
+<label>Note (optional)</label><input name="note" maxlength="255"><button class="btn">Add log</button></form></div>
+<div class="card tw"><div class="pagehead"><h3>Recent logs</h3><a class="btn sm" href="{{ url_for('main.export_csv') }}">⬇ CSV</a></div><table><tr><th>When</th><th>Category</th><th>L</th><th></th></tr>
+{% for l in logs %}<tr><td>{{ l.logged_at.strftime('%d %b %H:%M') }}</td><td>{{l.category}}</td><td>{{l.litres}}</td><td><form method="post" action="{{ url_for('main.delete_usage',lid=l.id) }}"><button class="btn sm red">✕</button></form></td></tr>{% else %}<tr><td colspan=4>No logs yet.</td></tr>{% endfor %}</table></div></div>{% endblock %}
