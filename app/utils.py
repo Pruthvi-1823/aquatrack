@@ -1,7 +1,7 @@
 from datetime import datetime, date, time, timedelta
 from sqlalchemy import func
 from . import db
-from .models import (WaterUsageLog, Alert, ConservationGoal, Tariff, UserChallenge,
+from .models import (WaterUsageLog, Alert, ConservationGoal, Tariff,
                      RainwaterHarvestLog, User)
 
 HIGH_DAILY_PER_PERSON = 300  # litres
@@ -134,7 +134,6 @@ def footprint_score(user):
 
 
 def stats(user):
-    now = datetime.now()
     d0 = datetime.combine(date.today(), time.min)
     w0 = d0 - timedelta(days=d0.weekday())
     m0 = month_start()
