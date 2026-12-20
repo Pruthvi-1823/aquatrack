@@ -1,0 +1,12 @@
+[tool.ruff]
+line-length = 130
+target-version = "py312"
+extend-exclude = ["venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B"]
+ignore = ["E401", "E501", "E701", "E702", "E741", "F403", "F405"]   # compact style + star-import used in this project
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning"]

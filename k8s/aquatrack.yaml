@@ -1,0 +1,134 @@
+# AquaTrack on Kubernetes (tested layout for kind / minikube)
+#   kubectl apply -f k8s/aquatrack.yaml
+apiVersion: v1
+kind: Namespace
+metadata: {name: aquatrack}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: aquatrack-config, namespace: aquatrack}
+data:
+  DB_HOST: mysql
+  DB_PORT: "3306"
+  DB_NAME: aquatrack
+  DB_USER: aquatrack
+  SEED_DEMO: "false"   # seed once manually (see README) to avoid replicas racing
+---
+# DEMO ONLY - in real life use sealed-secrets / a cloud secret manager, never commit real secrets
+apiVersion: v1
+kind: Secret
+metadata: {name: aquatrack-secret, namespace: aquatrack}
+type: Opaque
+stringData:
+  SECRET_KEY: change-me-in-prod
+  DB_PASSWORD: aquatrack_pw
+  MYSQL_ROOT_PASSWORD: rootpw
+---
+apiVersion: v1
+kind: Service
+metadata: {name: mysql, namespace: aquatrack}
+spec:
+  clusterIP: None
+  selector: {app: mysql}
+  ports: [{port: 3306}]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: mysql, namespace: aquatrack}
+spec:
+  serviceName: mysql
+  replicas: 1
+  selector:
+    matchLabels: {app: mysql}
+  template:
+    metadata:
+      labels: {app: mysql}
+    spec:
+      containers:
+        - name: mysql
+          image: mysql:8.0
+          ports: [{containerPort: 3306}]
+          env:
+            - {name: MYSQL_DATABASE, value: aquatrack}
+            - {name: MYSQL_USER, value: aquatrack}
+            - name: MYSQL_PASSWORD
+              valueFrom: {secretKeyRef: {name: aquatrack-secret, key: DB_PASSWORD}}
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom: {secretKeyRef: {name: aquatrack-secret, key: MYSQL_ROOT_PASSWORD}}
+          readinessProbe:
+            exec: {command: ["sh", "-c", "mysqladmin ping -h 127.0.0.1 -uroot -p$MYSQL_ROOT_PASSWORD"]}
+            initialDelaySeconds: 20
+            periodSeconds: 5
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {memory: 512Mi}
+          volumeMounts: [{name: data, mountPath: /var/lib/mysql}]
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources: {requests: {storage: 1Gi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: aquatrack-web, namespace: aquatrack}
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}   # zero-downtime deploys
+  selector:
+    matchLabels: {app: aquatrack-web}
+  template:
+    metadata:
+      labels: {app: aquatrack-web}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "5000"
+        prometheus.io/path: /metrics
+    spec:
+      containers:
+        - name: web
+          image: aquatrack:local        # kind load docker-image aquatrack:local  (or use ghcr.io/<you>/aquatrack:latest)
+          imagePullPolicy: IfNotPresent
+          ports: [{containerPort: 5000}]
+          envFrom: [{configMapRef: {name: aquatrack-config}}]
+          env:
+            - name: SECRET_KEY
+              valueFrom: {secretKeyRef: {name: aquatrack-secret, key: SECRET_KEY}}
+            - name: DB_PASSWORD
+              valueFrom: {secretKeyRef: {name: aquatrack-secret, key: DB_PASSWORD}}
+          startupProbe:
+            httpGet: {path: /health, port: 5000}
+            failureThreshold: 30
+            periodSeconds: 3
+          livenessProbe:
+            httpGet: {path: /health, port: 5000}
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: {path: /ready, port: 5000}
+            periodSeconds: 5
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+---
+apiVersion: v1
+kind: Service
+metadata: {name: aquatrack-web, namespace: aquatrack}
+spec:
+  selector: {app: aquatrack-web}
+  ports: [{port: 80, targetPort: 5000}]
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: {name: aquatrack-web, namespace: aquatrack}
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: aquatrack-web}
+  minReplicas: 2
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource: {name: cpu, target: {type: Utilization, averageUtilization: 70}}

@@ -1,0 +1,27 @@
+# Render Blueprint: New + -> Blueprint -> pick this repo.
+# The database lives on TiDB Cloud (free, MySQL-compatible); its details are entered in the Render dashboard.
+services:
+  - type: web
+    name: aquatrack
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: false            # deployments are triggered by the GitHub Actions pipeline (deploy hook)
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DB_SSL
+        value: "true"
+      - key: SEED_DEMO
+        value: "true"            # idempotent: only seeds an empty database
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "4000"
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_NAME
+        value: aquatrack

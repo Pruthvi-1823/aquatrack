@@ -1,6 +1,10 @@
+# AquaTrack full stack:  app + MySQL + Nginx + Prometheus + Grafana
+name: aquatrack
+
 services:
   db:
     image: mysql:8.0
+    restart: unless-stopped
     environment:
       MYSQL_DATABASE: ${DB_NAME:-aquatrack}
       MYSQL_USER: ${DB_USER:-aquatrack}
@@ -12,16 +16,61 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
+    networks: [backend]
+
   web:
+    image: ${IMAGE:-aquatrack:local}
     build: .
-    ports: ["5000:5000"]
+    restart: unless-stopped
     environment:
       SECRET_KEY: ${SECRET_KEY:-change-me}
       DB_HOST: db
       DB_USER: ${DB_USER:-aquatrack}
       DB_PASSWORD: ${DB_PASSWORD:-aquatrack_pw}
       DB_NAME: ${DB_NAME:-aquatrack}
+      SEED_DEMO: ${SEED_DEMO:-true}
     depends_on:
       db: {condition: service_healthy}
+    networks: [backend]
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports: ["8080:80"]
+    volumes: ["./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro"]
+    depends_on: [web]
+    networks: [backend]
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    restart: unless-stopped
+    ports: ["9090:9090"]
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - promdata:/prometheus
+    depends_on: [web]
+    networks: [backend]
+
+  grafana:
+    image: grafana/grafana:11.2.2
+    restart: unless-stopped
+    ports: ["3000:3000"]
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafanadata:/var/lib/grafana
+    depends_on: [prometheus]
+    networks: [backend]
+
+networks:
+  backend:
+
 volumes:
   dbdata:
+  promdata:
+  grafanadata:
