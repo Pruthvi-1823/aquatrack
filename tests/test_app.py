@@ -54,3 +54,91 @@ def test_overnight_alert_and_score(client):
 def test_admin_forbidden_for_user(client):
     register_login(client)
     assert client.get("/admin").status_code == 403
+
+
+def test_health_endpoint(client):
+    r = client.get("/health")
+    assert r.status_code == 200 and r.get_json()["status"] == "ok"
+
+
+def test_ready_checks_database(client):
+    r = client.get("/ready")
+    assert r.status_code == 200 and r.get_json()["database"] == "up"
+
+
+def test_metrics_exposed(client):
+    client.get("/")
+    body = client.get("/metrics").data.decode()
+    assert "aquatrack_http_requests_total" in body
+    assert "aquatrack_users_total" in body
+
+
+def test_request_id_header(client):
+    assert client.get("/", headers={"X-Request-ID": "abc123"}).headers["X-Request-ID"] == "abc123"
+
+
+def test_usage_validation_rejects_bad_input(client):
+    register_login(client)
+    client.post("/usage", data={"category": "Laundry", "litres": "-5", "date": "2026-01-01", "time": "10:00"})
+    assert WaterUsageLog.query.count() == 0
+
+
+def test_meter_consumption_and_bill():
+    from app.models import MeterReading
+    assert MeterReading(previous_reading=100, current_reading=250.5).consumption == 150.5
+
+
+def test_user_pages_load(client):
+    register_login(client)
+    for path in ["/dashboard", "/usage", "/challenges", "/harvest", "/quality", "/leaderboard", "/report", "/profile", "/api/dashboard"]:
+        assert client.get(path).status_code == 200, path
+
+
+def test_csv_export(client):
+    register_login(client)
+    client.post("/usage", data={"category": "Cooking", "litres": "15", "date": datetime.now().strftime("%Y-%m-%d"), "time": "09:00"})
+    r = client.get("/export.csv")
+    assert r.mimetype == "text/csv" and b"Cooking" in r.data
+
+
+def test_goal_and_alert_threshold(client):
+    register_login(client)
+    client.post("/goal", data={"target": "100"})
+    client.post("/usage", data={"category": "Laundry", "litres": "95", "date": datetime.now().strftime("%Y-%m-%d"), "time": "10:00"})
+    client.get("/dashboard")
+    assert Alert.query.filter_by(type="goal_80").count() == 1
+
+
+def test_water_quality_report_and_harvest(client):
+    from app.models import WaterQualityReport, RainwaterHarvestLog
+    register_login(client)
+    client.post("/quality", data={"issue_type": "Leakage", "location": "Block A", "description": "pipe"})
+    client.post("/harvest", data={"litres": "200", "source": "Rainwater"})
+    assert WaterQualityReport.query.count() == 1 and RainwaterHarvestLog.query.count() == 1
+
+
+def test_admin_can_open_dashboard_and_add_meter(client):
+    from app.models import MeterReading
+    a = User(name="Admin", email="admin@x.com", role="admin"); a.set_password("secret1")
+    db.session.add(a); db.session.commit()
+    client.post("/login", data={"email": "admin@x.com", "password": "secret1"})
+    assert client.get("/admin").status_code == 200
+    client.post("/admin/meter", data={"meter_id": "M1", "previous": "10", "current": "60", "date": "2026-01-01"})
+    assert MeterReading.query.first().consumption == 50
+
+
+def test_db_uri_escapes_special_characters(monkeypatch):
+    from app import build_db_uri
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("DB_PASSWORD", "p@ss/w:rd")
+    uri = build_db_uri()
+    assert "p%40ss%2Fw%3Ard" in uri and uri.startswith("mysql+pymysql://")
+
+
+def test_tls_option_for_cloud_mysql(monkeypatch):
+    import ssl
+    from app import engine_options
+    monkeypatch.setenv("DB_SSL", "true")
+    assert isinstance(engine_options()["connect_args"]["ssl"], ssl.SSLContext)
+    monkeypatch.setenv("DB_SSL", "false")
+    assert "connect_args" not in engine_options()
