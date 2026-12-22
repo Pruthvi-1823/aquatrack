@@ -156,3 +156,12 @@ def test_smart_sync_is_idempotent_and_exports(client):
 
 def test_slab_tariff():
     assert U.estimate_bill(10000)[0] == round(8 * 8.76 + 2 * 14.42, 2)
+
+
+def test_reset_needs_confirmation(client):
+    register_login(client)
+    client.post("/meter/sync")
+    client.post("/reset-data")
+    assert WaterUsageLog.query.count() > 0
+    client.post("/reset-data", data={"confirm": "RESET"})
+    assert WaterUsageLog.query.count() == 0

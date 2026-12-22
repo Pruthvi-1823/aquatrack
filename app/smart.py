@@ -10,7 +10,7 @@ from prometheus_client import Counter
 
 from . import db
 from . import utils as U
-from .models import MeterReading, RainwaterHarvestLog, WaterUsageLog
+from .models import Alert, MeterReading, RainwaterHarvestLog, WaterUsageLog
 
 bp = Blueprint("smart", __name__)
 SYNCS = Counter("aquatrack_meter_syncs_total", "Simulated smart meter syncs")
@@ -52,6 +52,19 @@ def sync():
     db.session.commit()
     SYNCS.inc()
     flash(f"Smart meter synced: {total:.0f} L of simulated readings." if total else "Meter is already up to date.", "success")
+    return redirect(url_for("main.dashboard"))
+
+
+@bp.route("/reset-data", methods=["POST"])
+@login_required
+def reset():
+    if request.form.get("confirm") != "RESET" or request.headers.get("Sec-Fetch-Site") == "cross-site":
+        flash("Nothing was deleted. Type RESET to confirm.", "danger")
+    else:
+        for model in (WaterUsageLog, RainwaterHarvestLog, MeterReading, Alert):
+            model.query.filter_by(user_id=current_user.id).delete()
+        db.session.commit()
+        flash("Your water data has been reset.", "success")
     return redirect(url_for("main.dashboard"))
 
 
