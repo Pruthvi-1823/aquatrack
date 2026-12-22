@@ -1,18 +1,5 @@
 {% extends "base.html" %}{% block title %}Dashboard{% endblock %}
-{% block content %}<div class="pagehead"><h1>📊 Dashboard</h1><a class="btn" href="{{ url_for('main.usage') }}">+ Log usage</a></div>
-<div class="card">
-  <h3>📡 Try a demo water meter</h3>
-  <p>A smart meter records your water use automatically, so you don't have to type it in. You can try how it works with sample readings.</p>
-  <form method="post" action="{{ url_for('smart.sync') }}">
-    <button class="btn">Load sample readings</button>
-    <p><small>Sample data is added to your usage history and can't be cleared in one step.</small></p>
-    <details>
-      <summary>See how leak alerts work</summary>
-      <p>This adds a large amount of sample water use for today. With enough earlier readings, a warning appears.</p>
-      <button class="btn red" name="spike" value="1">Add a sample leak</button>
-    </details>
-  </form>
-</div><br>
+{% block content %}<div class="pagehead"><h1>📊 Dashboard</h1><form class="actions" method="post" action="{{ url_for('smart.sync') }}"><button class="btn">📡 Get Meter Readings</button><button class="btn red" name="spike" value="1">🚨 Test Leak Alert</button><a class="btn" href="{{ url_for('main.usage') }}">+ Log usage</a></form></div>
 {% for a in alerts %}<div class="alert {{ 'danger' if a.severity=='danger' }}"><span>🚨 {{a.message}}</span><form method="post" action="{{ url_for('main.dismiss_alert',aid=a.id) }}"><button class="btn sm">Dismiss</button></form></div>{% endfor %}
 <div class="grid g4">
 <div class="card stat"><div class="i">💧</div><div class="v">{{ '%.0f'|format(s.today) }} L</div><div class="l">Today</div></div>
