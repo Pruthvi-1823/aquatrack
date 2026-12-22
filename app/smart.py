@@ -78,27 +78,34 @@ def impact_csv():
                     headers={"Content-Disposition": "attachment; filename=sdg6_impact.csv"})
 
 
+def make_pdf(lines):
+    """Minimal one-page landscape PDF. lines = [(x, y, size, text)]."""
+    def esc(t):
+        return t.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+    body = "0.04 0.35 0.61 RG 6 w 24 24 794 547 re S 0.02 0.2 0.36 rg\n" + "".join(
+        f"BT /F1 {size} Tf {x} {y} Td ({esc(text)}) Tj ET\n" for x, y, size, text in lines)
+    stream = body.encode("cp1252", "replace")
+    objs = [b"<</Type/Catalog/Pages 2 0 R>>", b"<</Type/Pages/Kids[3 0 R]/Count 1>>",
+            b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 842 595]/Resources<</Font<</F1 4 0 R>>>>/Contents 5 0 R>>",
+            b"<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>",
+            b"<</Length %d>>stream\n%s\nendstream" % (len(stream), stream)]
+    out, offsets = bytearray(b"%PDF-1.4\n"), []
+    for n, obj in enumerate(objs, 1):
+        offsets.append(len(out))
+        out += b"%d 0 obj\n%s\nendobj\n" % (n, obj)
+    xref = len(out)
+    out += b"xref\n0 6\n0000000000 65535 f \n" + b"".join(b"%010d 00000 n \n" % o for o in offsets)
+    out += b"trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n%d\n%%%%EOF\n" % xref
+    return bytes(out)
+
+
 @bp.route("/certificate.pdf")
 @login_required
 def certificate():
-    from reportlab.lib.pagesizes import A4, landscape
-    from reportlab.pdfgen import canvas
-    buf = io.BytesIO()
-    w, h = landscape(A4)
-    c = canvas.Canvas(buf, pagesize=(w, h))
-    c.setStrokeColorRGB(.04, .35, .61)
-    c.setLineWidth(6)
-    c.rect(24, 24, w - 48, h - 48)
-    c.setFillColorRGB(.02, .2, .36)
-    c.setFont("Helvetica-Bold", 28)
-    c.drawCentredString(w / 2, h - 100, "SDG 6 Water Footprint Certificate")
-    c.setFont("Helvetica", 16)
-    c.drawCentredString(w / 2, h - 135, f"AquaTrack impact record for {current_user.name}")
+    lines = [(180, 500, 28, "SDG 6 Water Footprint Certificate"),
+             (180, 462, 16, f"AquaTrack impact record for {current_user.name}")]
     for i, (label, value) in enumerate(impact()):
-        c.drawString(180, h - 200 - i * 34, label)
-        c.drawRightString(w - 180, h - 200 - i * 34, str(value))
-    c.setFont("Helvetica-Oblique", 10)
-    c.drawCentredString(w / 2, 55, "Self-reported and simulated data. Savings and CO2 figures are estimates.")
-    c.save()
-    return Response(buf.getvalue(), mimetype="application/pdf",
+        lines += [(180, 400 - i * 34, 14, label), (560, 400 - i * 34, 14, str(value))]
+    lines.append((180, 55, 10, "Self-reported and simulated data. Savings and CO2 figures are estimates."))
+    return Response(make_pdf(lines), mimetype="application/pdf",
                     headers={"Content-Disposition": "attachment; filename=sdg6_certificate.pdf"})
