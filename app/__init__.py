@@ -38,10 +38,15 @@ def create_app(test_config=None):
     db.init_app(app)
     login_manager.init_app(app)
     from .routes import bp
+    from .smart import bp as smart_bp
     from .observability import init_observability
     app.register_blueprint(bp)
+    app.register_blueprint(smart_bp)
     init_observability(app)
     with app.app_context():
-        from . import models  # noqa
+        from . import models
         db.create_all()
+        for old, new in (("Pending", "Reported"), ("In Progress", "Verified")):
+            models.WaterQualityReport.query.filter_by(status=old).update({"status": new})
+        db.session.commit()
     return app

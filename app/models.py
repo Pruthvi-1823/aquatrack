@@ -6,7 +6,7 @@ from . import db, login_manager
 CATEGORIES = ["Drinking", "Cooking", "Bathing/Showering", "Toilet Flushing", "Laundry",
               "Dishwashing", "Gardening", "Cleaning", "Other"]
 ISSUES = ["Dirty water", "Low pressure", "Leakage", "Contamination", "Sanitation problem"]
-STATUSES = ["Pending", "In Progress", "Resolved"]
+STATUSES = ["Reported", "Verified", "Resolved"]
 
 
 def _rel(cls):
@@ -120,9 +120,20 @@ class WaterQualityReport(db.Model):
     issue_type = db.Column(db.String(40), nullable=False)
     location = db.Column(db.String(150))
     description = db.Column(db.Text)
-    status = db.Column(db.String(20), default="Pending")
+    status = db.Column(db.String(20), default="Reported")
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class ReportExtra(db.Model):
+    """Photo and location for a report (separate table, so no migration is needed)."""
+    __tablename__ = "report_extras"
+    report_id = db.Column(db.Integer, db.ForeignKey("water_quality_reports.id"), primary_key=True)
+    lat = db.Column(db.Float)
+    lng = db.Column(db.Float)
+    ward = db.Column(db.String(80))
+    photo = db.Column(db.Text(2**24 - 1))
+    report = db.relationship(WaterQualityReport, backref=db.backref("extra", uselist=False, cascade="all, delete-orphan"))
 
 
 class Tariff(db.Model):

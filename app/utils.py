@@ -52,9 +52,16 @@ def current_tariff():
     return Tariff.query.filter_by(is_active=True).order_by(Tariff.id.desc()).first()
 
 
+# BWSSB domestic (individual house) slabs: April 2025 rates + 3% from April 2026; excludes sanitary charges
+SLABS = [(8000, 8.76), (25000, 14.42), (50000, 35.02), (float("inf"), 56.65)]  # (upto litres, INR per 1000 L)
+
+
 def estimate_bill(litres):
-    t = current_tariff()
-    return (round(litres / 1000 * t.rate_per_1000_litres, 2), t.currency) if t else (0.0, "INR")
+    cost, low = 0.0, 0
+    for high, rate in SLABS:
+        cost += max(0, min(litres, high) - low) / 1000 * rate
+        low = high
+    return round(cost, 2), "INR"
 
 
 def category_breakdown(uid, start=None):
@@ -104,9 +111,10 @@ def check_alerts(user):
         WaterUsageLog.logged_at < datetime.combine(today, time(5))).scalar() or 0
     if night >= 15:
         _alert(uid, "overnight", f"{night:.0f} L used between 12 AM-5 AM - possible leak!", "danger")
-    prev = [v for k, v in dm.items() if k != today]
-    if len(prev) >= 3 and t >= 50 and t > 2 * (sum(prev) / len(prev)):
-        _alert(uid, "spike", f"Sudden spike: today's {t:.0f} L is over 2x your average.", "warning")
+    prev = [v for k, v in dm.items() if today - timedelta(days=7) <= k < today]
+    if len(prev) >= 3 and t > 1.3 * (sum(prev) / len(prev)):
+        _alert(uid, "spike", f"Unusual spike: {t:.0f} L today is 30%+ above your 7-day average. "
+               "Check for running taps or toilet leaks.")
     g, used, pct = goal_progress(uid)
     if g and pct >= 100:
         _alert(uid, "goal_100", f"You exceeded your monthly target ({pct:.0f}%).", "danger")

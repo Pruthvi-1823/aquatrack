@@ -203,13 +203,25 @@ def harvest():
     return render_template("harvest.html", logs=logs, tot=tot, money=money, cur=cur, today=date.today())
 
 
+def _extra():
+    f = request.form
+    try:
+        lat, lng = float(f["lat"]), float(f["lng"])
+    except (KeyError, ValueError):
+        lat = lng = None
+    photo = f.get("photo", "")
+    if not photo.startswith("data:image/jpeg;base64,") or len(photo) > 1_500_000:
+        photo = None
+    return ReportExtra(lat=lat, lng=lng, ward=f.get("ward", "")[:80], photo=photo)
+
+
 @bp.route("/quality", methods=["GET", "POST"])
 @login_required
 def quality():
     if request.method == "POST":
         if request.form.get("issue_type") in ISSUES:
             db.session.add(WaterQualityReport(user_id=current_user.id, issue_type=request.form["issue_type"],
-                           location=request.form.get("location", "")[:150], description=request.form.get("description", "")))
+                           location=request.form.get("location", "")[:150], description=request.form.get("description", ""), extra=_extra()))
             db.session.commit()
             flash("Report submitted. Thank you!", "success")
         return redirect(url_for("main.quality"))

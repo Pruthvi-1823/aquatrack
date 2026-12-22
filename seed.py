@@ -35,7 +35,7 @@ with app.app_context():
     db.session.add(WaterUsageLog(user_id=users[0].id, category="Other", litres=40, note="Possible leak",
                                  logged_at=datetime.combine(date.today(), datetime.min.time()).replace(hour=2, minute=30)))
     db.session.add_all([WaterQualityReport(user_id=users[1].id, issue_type="Low pressure", location="Block C", description="Weak flow since Monday."),
-                        WaterQualityReport(user_id=users[2].id, issue_type="Leakage", location="Main road pipe", description="Pipe leaking.", status="In Progress")])
+                        WaterQualityReport(user_id=users[2].id, issue_type="Leakage", location="Main road pipe", description="Pipe leaking.", status="Verified")])
     db.session.add(MeterReading(meter_id="MTR-001", user_id=users[0].id, previous_reading=1200, current_reading=1385.5, reading_date=date.today()))
     db.session.commit()
     print("Seeded. Login: admin@aquatrack.com / Admin@123  or  asha@demo.com / Demo@123")

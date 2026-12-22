@@ -142,3 +142,17 @@ def test_tls_option_for_cloud_mysql(monkeypatch):
     assert isinstance(engine_options()["connect_args"]["ssl"], ssl.SSLContext)
     monkeypatch.setenv("DB_SSL", "false")
     assert "connect_args" not in engine_options()
+
+
+def test_smart_sync_is_idempotent_and_exports(client):
+    register_login(client)
+    client.post("/meter/sync")
+    n = WaterUsageLog.query.count()
+    client.post("/meter/sync")
+    assert n > 0 and WaterUsageLog.query.count() - n <= 1
+    assert client.get("/certificate.pdf").data.startswith(b"%PDF")
+    assert b"harvested" in client.get("/impact.csv").data
+
+
+def test_slab_tariff():
+    assert U.estimate_bill(10000)[0] == round(8 * 8.76 + 2 * 14.42, 2)

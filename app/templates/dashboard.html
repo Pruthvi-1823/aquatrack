@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% block title %}Dashboard{% endblock %}
-{% block content %}<div class="pagehead"><h1>📊 Dashboard</h1><a class="btn" href="{{ url_for('main.usage') }}">+ Log usage</a></div>
+{% block content %}<div class="pagehead"><h1>📊 Dashboard</h1><form class="actions" method="post" action="{{ url_for('smart.sync') }}"><button class="btn">📡 Sync Smart Meter</button><button class="btn red" name="spike" value="1">Simulate leak</button><a class="btn" href="{{ url_for('main.usage') }}">+ Log usage</a></form></div>
 {% for a in alerts %}<div class="alert {{ 'danger' if a.severity=='danger' }}"><span>🚨 {{a.message}}</span><form method="post" action="{{ url_for('main.dismiss_alert',aid=a.id) }}"><button class="btn sm">Dismiss</button></form></div>{% endfor %}
 <div class="grid g4">
 <div class="card stat"><div class="i">💧</div><div class="v">{{ '%.0f'|format(s.today) }} L</div><div class="l">Today</div></div>
@@ -11,7 +11,7 @@
 {% if pct>=100 %}<p style="color:var(--danger)">⚠️ Target exceeded!</p>{% elif pct>=80 %}<p style="color:#b87400">⚠️ Over 80% of target.</p>{% endif %}{% else %}<p>No target set for this month.</p>{% endif %}
 <form method="post" action="{{ url_for('main.set_goal') }}" style="margin-top:10px"><label>Monthly target (litres)</label><input name="target" type="number" step="any" min="1" required><button class="btn sm">Save target</button></form></div>
 <div class="card" style="text-align:center"><h3>🌿 Water footprint score</h3><div class="score" style="--p:{{s.score}}"><b>{{s.score}}</b></div>
-<p>🧾 Estimated bill: <b>{{ s.bill[1] }} {{ s.bill[0] }}</b></p></div></div><br>
+<p>🧾 Estimated bill (BWSSB slabs): <b>{{ s.bill[1] }} {{ s.bill[0] }}</b></p></div></div><br>
 <div class="grid g2"><div class="card"><h3>Usage by category</h3><canvas id="cCat"></canvas></div><div class="card"><h3>Daily trend (30 days)</h3><canvas id="cDay"></canvas></div></div><br>
 <div class="grid g2"><div class="card"><h3>Monthly comparison</h3><canvas id="cMon"></canvas></div>
 <div class="card"><h3>💡 Recommendations</h3>{% for c,t in tips %}<p><span class="badge">{{c}}</span> {{t}}</p>{% endfor %}</div></div>{% endblock %}

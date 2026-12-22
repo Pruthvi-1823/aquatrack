@@ -1,3 +1,13 @@
-{% extends "base.html" %}{% block content %}<h1>⚠️ Water-quality reports</h1><div class="grid g2"><div class="card"><form method="post"><label>Issue</label><select name="issue_type">{% for i in issues %}<option>{{i}}</option>{% endfor %}</select>
-<label>Location</label><input name="location"><label>Description</label><textarea name="description" rows="4"></textarea><button class="btn">Submit</button></form></div>
-<div class="card tw"><table><tr><th>Issue</th><th>Location</th><th>Status</th></tr>{% for r in reports %}<tr><td>{{r.issue_type}}</td><td>{{r.location}}</td><td><span class="badge {{ r.status|replace(' ','') }}">{{r.status}}</span></td></tr>{% else %}<tr><td colspan=3>No reports.</td></tr>{% endfor %}</table></div></div>{% endblock %}
+{% extends "base.html" %}{% block content %}<h1>⚠️ Water-quality reports</h1><div class="grid g2"><div class="card"><form method="post" id="rf"><input type="hidden" name="lat"><input type="hidden" name="lng"><input type="hidden" name="photo"><label>Issue</label><select name="issue_type">{% for i in issues %}<option>{{i}}</option>{% endfor %}</select>
+<label>Location</label><input name="location"><label>Ward</label><input name="ward" list="wards" placeholder="e.g. Yelahanka"><datalist id="wards"><option>Yelahanka</option><option>Hebbal</option><option>Jayanagar</option><option>Indiranagar</option><option>Whitefield</option></datalist>
+<button type="button" class="btn sm" id="gps">📍 Use my location</button> <span id="geo" aria-live="polite"></span>
+<label>Photo</label><input type="file" id="pic" accept="image/*"><label>Description</label><textarea name="description" rows="4"></textarea><button class="btn">Submit</button></form></div>
+<div class="card tw"><table><tr><th>Issue</th><th>Location</th><th>Status</th></tr>{% for r in reports %}<tr><td>{{r.issue_type}}</td><td>{{r.location}}{% if r.extra %} {{r.extra.ward}}{% if r.extra.lat is not none %} <a href="https://maps.google.com/?q={{r.extra.lat}},{{r.extra.lng}}" target="_blank" rel="noopener">📍 Map</a>{% endif %}{% if r.extra.photo %}<br><img class="thumb" src="{{r.extra.photo}}" alt="Report photo">{% endif %}{% endif %}</td><td><span class="badge {{ r.status|replace(' ','') }}">{{r.status}}</span></td></tr>{% else %}<tr><td colspan=3>No reports.</td></tr>{% endfor %}</table></div></div>{% endblock %}
+{% block scripts %}<script>
+const F=document.getElementById('rf').elements,btn=document.querySelector('#rf .btn:not(.sm)');
+gps.onclick=()=>{if(!navigator.geolocation){geo.textContent='Location is not supported.';return}
+navigator.geolocation.getCurrentPosition(p=>{F.lat.value=p.coords.latitude;F.lng.value=p.coords.longitude;geo.textContent='Location added'},()=>geo.textContent='Allow location access and try again.')};
+pic.onchange=async()=>{F.photo.value='';if(!pic.files[0])return;btn.disabled=true;
+try{const i=await createImageBitmap(pic.files[0]),k=Math.min(1,800/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);F.photo.value=c.toDataURL('image/jpeg',.7)}
+catch(e){alert('That image could not be read. Try a JPG or PNG.')}btn.disabled=false};
+</script>{% endblock %}

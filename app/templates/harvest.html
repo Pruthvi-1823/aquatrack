@@ -1,4 +1,13 @@
 {% extends "base.html" %}{% block content %}<h1>♻️ Rainwater &amp; greywater</h1><div class="grid g4"><div class="card stat"><div class="v">{{ '%.0f'|format(tot) }} L</div><div class="l">Municipal water potentially saved</div></div><div class="card stat"><div class="v">{{cur}} {{money}}</div><div class="l">Estimated value</div></div></div><br>
+<div class="card"><h3>🌧 Rainwater yield calculator</h3><div class="grid g4"><div><label>Roof area (sq. ft.)</label><input id="area" type="number" min="1"></div><div><label>PIN code</label><input id="pin" inputmode="numeric" maxlength="6" placeholder="560064"></div></div><button type="button" class="btn" id="calc">Calculate yield</button><p id="out" aria-live="polite"></p></div><br>
 <div class="grid g2"><div class="card"><form method="post"><label>Source</label><select name="source"><option>Rainwater</option><option>Greywater</option></select><label>Litres</label><input name="litres" type="number" step="any" min="0.1" required>
 <label>Date</label><input name="date" type="date" value="{{today}}"><label>Note</label><input name="note"><button class="btn">Log</button></form></div>
 <div class="card tw"><table><tr><th>Date</th><th>Source</th><th>Litres</th></tr>{% for l in logs %}<tr><td>{{l.logged_on}}</td><td>{{l.source}}</td><td>{{l.litres}}</td></tr>{% endfor %}</table></div></div>{% endblock %}
+{% block scripts %}<script>
+// approximate annual rainfall in mm, by PIN prefix
+const RAIN={56:['Bengaluru',970],60:['Chennai',1400],40:['Mumbai',2300],11:['Delhi',770],50:['Hyderabad',820],70:['Kolkata',1650],41:['Pune',740]};
+calc.onclick=()=>{const r=RAIN[pin.value.slice(0,2)],a=+area.value;
+if(!(a>0)||!r||pin.value.length!==6){out.textContent='Enter a roof area and a 6-digit PIN for Bengaluru, Chennai, Mumbai, Delhi, Hyderabad, Kolkata or Pune.';return}
+const l=a*0.0929*r[1]*0.8;
+out.textContent=`${r[0]}: about ${Math.round(l).toLocaleString('en-IN')} L a year, worth about INR ${Math.round(l/1000*8.76)} at the base water rate.`}
+</script>{% endblock %}
