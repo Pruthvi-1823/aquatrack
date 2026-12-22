@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% block title %}AquaTrack - Track Every Drop{% endblock %}
 {% block body %}<header class="water-bg"><div class="bubbles"></div><div class="hero"><div class="glass" style="padding:40px;max-width:760px">
 <div style="font-size:3rem">💧</div><h1>AquaTrack</h1><p><b>Track Every Drop. Save Every Drop.</b></p><p>Smart water usage tracking and conservation management for homes, hostels, colleges and communities.</p>
-<a class="btn" href="{{ url_for('main.register') }}">Get Started</a> <a class="btn ghost" href="{{ url_for('main.login') }}">Login</a></div></div></header><div class="wave"></div>
+<a class="btn" href="{{ url_for('main.register') }}">Get Started</a> <a class="btn ghost" href="{{ url_for('main.login') }}">Login</a>  <a class="btn ghost" href="{{ url_for('main.login', next=url_for('main.admin')) }}">🛠 Admin Login</a> </div></div></header><div class="wave"></div>
 <section class="section"><h2>Features</h2><div class="grid g4" style="margin-top:20px;text-align:left">
 {% for i,t,d in [('🚰','Usage logging','Log water by category, date and time.'),('📊','Smart dashboard','Donut, trend and monthly charts.'),('⚠️','Leak detection','Overnight, spike and high-usage alerts.'),('🎯','Conservation goals','Monthly targets with live progress.'),('🏆','Challenges & leaderboard','Compete to save the most.'),('♻️','Rain & greywater','See municipal water you saved.'),('🧪','Quality reports','Report dirty water and leaks.'),('🧾','Bill estimates','Tariff-based monthly cost.')] %}
 <div class="card"><div style="font-size:2rem">{{i}}</div><h3>{{t}}</h3><p>{{d}}</p></div>{% endfor %}</div></section>
